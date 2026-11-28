@@ -109,6 +109,8 @@ export function PublicLayout({ route, children }) {
   );
 }
 
+const ROLE_NOTE = { patient: 'your visits', staff: 'the front desk', doctor: 'the consulting room', admin: 'running the hospital' };
+
 export default function AppShell({ route, nav, home, children }) {
   useCoreRev();
   const { sess, user } = useSession();
@@ -121,6 +123,7 @@ export default function AppShell({ route, nav, home, children }) {
       <TopBar home={home} />
       <div className="mx-auto grid w-full max-w-[1320px] flex-1 grid-cols-1 gap-3 px-4 py-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto border-b border-line pb-1.5 md:sticky md:top-[72px] md:flex-col md:self-start md:border-b-0 md:pb-0">
+          <p className="hand mb-2 hidden px-4 font-display text-xl text-clay md:block">{ROLE_NOTE[user.role]}</p>
           {nav.map(([path, label]) => {
             const on = route === path;
             return (

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import Core from '../../lib/core.js';
 import Button from '../../components/ui/Button.jsx';
 import DoctorDirectory from '../../components/DoctorDirectory.jsx';
+import DayScroll from '../../components/landing/DayScroll.jsx';
 import Journey from '../../components/landing/Journey.jsx';
 import Vessel from '../../components/landing/Vessel.jsx';
 import CountUp from '../../components/landing/CountUp.jsx';
@@ -89,6 +90,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Horizontal scroll: a visit across the day */}
+      <DayScroll />
 
       {/* Live estimator, offset to the right */}
       <section className={`crackle bg-surface2 ${GAP}`}>

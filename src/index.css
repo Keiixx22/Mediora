@@ -234,6 +234,18 @@
   --ticket: #36454f;
   --ticket-ink: #faf0e6;
   --ticket-dim: #cfc6ba;
+  --mint: #dfe6c8;
+  --pink: #e8c4b8;
+  --info-bg: #dde1f0;
+  --info-fg: #2c3a86;
+  --good-bg: #dfe6c8;
+  --good-fg: #3b4818;
+  --warn-bg: #f3e3b8;
+  --warn-fg: #6b4a00;
+  --bad-bg: #f0cfc6;
+  --bad-fg: #8a2a1a;
+  --neutral-bg: #e7ddd0;
+  --neutral-fg: #4a4a48;
   color-scheme: light;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-size: 1.15rem;
@@ -241,7 +253,9 @@
   color: var(--ink);
 }
 .wabi [class*='rounded-'] { border-radius: 0; }
-.wabi [class~='text-[13px]'], .wabi .text-sm { font-size: 1rem; }
+.wabi [class~='text-[13px]'], .wabi .text-sm, .wabi .text-xs { font-size: 1rem; }
+.wabi [class*='text-[15px]'] { font-size: 1.1rem; }
+.wabi th, .wabi td { font-variant-numeric: lining-nums; }
 .wabi button, .wabi a, .wabi input, .wabi select { font-family: inherit; }
 .wabi h1, .wabi h2, .wabi h3 { letter-spacing: -0.01em; font-weight: 700; }
 .crackle {
@@ -277,3 +291,4 @@
 .calc-range::-moz-range-thumb { width: 20px; height: 20px; background: #faf0e6; border: 3px solid #a0522d; border-radius: 50%; transition: transform 0.2s ease-out; }
 .calc-range:active::-webkit-slider-thumb { transform: scale(1.3); }
 .calc-range:active::-moz-range-thumb { transform: scale(1.3); }
+.wabi .ticket { border-radius: 0; }

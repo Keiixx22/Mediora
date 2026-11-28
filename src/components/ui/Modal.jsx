@@ -60,7 +60,7 @@ export default function Modal({ title, wide, side, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`flex max-h-full w-full flex-col overflow-hidden rounded-[24px] bg-surface text-ink shadow-2xl [--notch:var(--color-surface)] ${size}`}
+        className={`wabi-edge flex max-h-full w-full flex-col overflow-hidden bg-surface text-ink shadow-2xl [--notch:var(--color-surface)] ${size}`}
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-1">
           <h2 id="modal-title" className="m-0 text-lg font-semibold">
