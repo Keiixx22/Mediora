@@ -7,7 +7,7 @@ import { Children } from 'react';
 export function Table({ heads, children, empty = 'Nothing to show yet.', className = '' }) {
   const rows = Children.toArray(children);
   return (
-    <div className={`overflow-x-auto rounded-[20px] bg-surface ${className}`}>
+    <div className={`wabi-edge overflow-x-auto bg-surface ${className}`}>
       <table className="w-full border-collapse text-[15px] [&_td]:px-4 [&_td]:py-3 [&_td]:align-top [&_tbody_tr+tr]:border-t [&_tbody_tr+tr]:border-line">
         <thead>
           <tr className="border-b border-line">

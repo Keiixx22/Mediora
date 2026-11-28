@@ -50,7 +50,9 @@ export default function Journey() {
     const instant = reduced || first.current;
     gsap.to(track.current, { xPercent: -100 * i, duration: instant ? 0 : 0.45, ease: 'power2.out' });
     if (!reduced && !first.current) {
-      const items = root.current.querySelectorAll(`[data-slide="${i}"] [data-s]`);
+      const items = root.current.querySelectorAll(`[data-step="${i}"] [data-s]`);
+      const card = root.current.querySelector(`[data-step="${i}"] article`);
+      gsap.fromTo(card, { rotationY: -16, opacity: 0.2, transformPerspective: 1100, transformOrigin: '0% 50%' }, { rotationY: 0, opacity: 1, duration: 0.55, ease: 'power3.out', clearProps: 'transform', overwrite: true });
       gsap.fromTo(items, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.42, stagger: 0.08, delay: 0.2, ease: 'power2.out', overwrite: true });
     }
     first.current = false;
@@ -103,7 +105,7 @@ export default function Journey() {
       >
         <div ref={track} className="flex items-stretch">
           {STEPS.map((s, n) => (
-            <div key={s.name} id={`step-${n}`} data-slide={n} role="tabpanel" aria-roledescription="slide" aria-label={`${n + 1} of ${STEPS.length}: ${s.name}`} inert={i !== n} className="w-full shrink-0 px-1 py-1">
+            <div key={s.name} id={`step-${n}`} data-step={n} role="tabpanel" aria-roledescription="slide" aria-label={`${n + 1} of ${STEPS.length}: ${s.name}`} inert={i !== n} className="w-full shrink-0 px-1 py-1">
               <article className="wabi-edge grid min-h-[22rem] gap-8 bg-surface p-6 md:grid-cols-[1.4fr_1fr] md:p-12">
                 <div>
                   <p data-s className="font-mono text-sm">Step {n + 1} of {STEPS.length}</p>

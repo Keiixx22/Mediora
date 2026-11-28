@@ -2,7 +2,7 @@
 export function Card({ className = '', as: Tag = 'section', ...props }) {
   return (
     <Tag
-      className={`rounded-[20px] bg-surface p-5 md:p-6 [--notch:var(--color-surface)] ${className}`}
+      className={`wabi-edge bg-surface p-5 md:p-6 [--notch:var(--color-surface)] ${className}`}
       {...props}
     />
   );
@@ -14,7 +14,8 @@ export function PageHeader({ title, subtitle, children }) {
     <header className="mb-7 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <h1 className="text-[clamp(1.9rem,3.4vw,2.75rem)] leading-[1.05] font-semibold tracking-[-0.035em]">{title}</h1>
-        {subtitle && <p className="mt-1 max-w-[68ch] text-muted">{subtitle}</p>}
+        <span className="gold-line mt-3 block w-24" aria-hidden="true" />
+        {subtitle && <p className="mt-2 max-w-[68ch] text-muted">{subtitle}</p>}
       </div>
       {children}
     </header>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useEnter } from '../../hooks/useMotion.js';
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -6,6 +7,9 @@ const FOCUSABLE =
 /** Accessible dialog: focus moves in, Tab is trapped, Esc and the scrim close it, the page behind does not scroll. */
 export default function Modal({ title, wide, side, onClose, children }) {
   const ref = useRef(null);
+  const scrim = useRef(null);
+  useEnter(scrim, { opacity: 0, duration: 0.2 });
+  useEnter(ref, side ? { xPercent: 12, opacity: 0, duration: 0.32 } : { y: 24, scale: 0.97, opacity: 0, duration: 0.3 });
 
   useEffect(() => {
     const root = ref.current;
@@ -45,6 +49,7 @@ export default function Modal({ title, wide, side, onClose, children }) {
   const size = side ? 'ml-auto h-full max-w-[460px]' : wide ? 'max-w-[720px]' : 'max-w-[520px]';
   return (
     <div
+      ref={scrim}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -55,7 +60,7 @@ export default function Modal({ title, wide, side, onClose, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`flex max-h-full w-full flex-col overflow-hidden rounded-[24px] bg-surface text-ink shadow-2xl [--notch:var(--color-surface)] ${size}`}
+        className={`wabi-edge flex max-h-full w-full flex-col overflow-hidden bg-surface text-ink shadow-2xl [--notch:var(--color-surface)] ${size}`}
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-1">
           <h2 id="modal-title" className="m-0 text-lg font-semibold">

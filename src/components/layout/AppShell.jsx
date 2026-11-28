@@ -5,6 +5,7 @@ import { useSession } from '../../context/SessionContext.jsx';
 import { useModal } from '../../context/UiContext.jsx';
 import { useCoreRev, useNow } from '../../hooks/useCore.js';
 import { Link } from '../../router.jsx';
+import { usePageMotion } from '../../hooks/useMotion.js';
 import Button from '../ui/Button.jsx';
 import SandboxPanel from '../SandboxPanel.jsx';
 import Banners from './Banners.jsx';
@@ -22,7 +23,7 @@ function TopBar({ home }) {
   const { user, logout } = useSession();
   const { open } = useModal();
   return (
-    <header className="sticky top-0 z-20 bg-bg">
+    <header className="sticky top-0 z-20 bg-bg animate-[drop_420ms_ease-out_both]">
       <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-3 px-4 py-3">
         <Link to={home} className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.04em] text-ink no-underline">
           <Logo />
@@ -95,6 +96,7 @@ const SkipLink = () => (
 
 export function PublicLayout({ route, children }) {
   useRouteFocus(route);
+  usePageMotion(route, route === 'home');
   return (
     <div className={`flex min-h-screen flex-col ${route === 'home' ? 'wabi' : ''}`}>
       <SkipLink />
@@ -107,10 +109,13 @@ export function PublicLayout({ route, children }) {
   );
 }
 
+const ROLE_NOTE = { patient: 'your visits', staff: 'the front desk', doctor: 'the consulting room', admin: 'running the hospital' };
+
 export default function AppShell({ route, nav, home, children }) {
   useCoreRev();
   const { sess, user } = useSession();
   useRouteFocus(route);
+  usePageMotion(route);
   const unread = user.role === 'patient' ? Core.myNotifs(sess).filter((n) => !n.read).length : 0;
   return (
     <div className="flex min-h-screen flex-col">
@@ -118,6 +123,7 @@ export default function AppShell({ route, nav, home, children }) {
       <TopBar home={home} />
       <div className="mx-auto grid w-full max-w-[1320px] flex-1 grid-cols-1 gap-3 px-4 py-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto border-b border-line pb-1.5 md:sticky md:top-[72px] md:flex-col md:self-start md:border-b-0 md:pb-0">
+          <p className="hand mb-2 hidden px-4 font-display text-xl text-clay md:block">{ROLE_NOTE[user.role]}</p>
           {nav.map(([path, label]) => {
             const on = route === path;
             return (

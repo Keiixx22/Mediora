@@ -1,14 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Core from './lib/core.js';
 import { SessionProvider, useSession } from './context/SessionContext.jsx';
 import { UiProvider } from './context/UiContext.jsx';
 import { replaceRoute, useHashRoute } from './router.jsx';
+import CursorFollower from './components/layout/CursorFollower.jsx';
+import PageCurtain, { transition } from './components/layout/PageCurtain.jsx';
 import AppShell, { PublicLayout } from './components/layout/AppShell.jsx';
 import { GUEST_ONLY, HOME, PUBLIC_ROUTES, ROLE_ROUTES } from './routes.jsx';
 
 function Routes() {
   const { user } = useSession();
-  const hash = useHashRoute() || 'home';
+  const target = useHashRoute() || 'home';
+  // The shown page changes only once the curtain has covered the screen.
+  const [hash, setHash] = useState(target);
+  useEffect(() => {
+    if (target !== hash) transition(() => setHash(target));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
   const role = user?.role;
   const own = role ? ROLE_ROUTES[role] : null;
   const ownEntry = own?.find(([p]) => p === hash);
@@ -57,6 +65,8 @@ export default function App() {
     <SessionProvider>
       <UiProvider>
         <Routes />
+        <PageCurtain />
+        <CursorFollower />
       </UiProvider>
     </SessionProvider>
   );

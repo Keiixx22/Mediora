@@ -49,7 +49,7 @@ export default function DoctorDirectory() {
         </div>
       </div>
       {list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4" aria-live="polite">
+        <div data-cards className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4" aria-live="polite">
           {list.map((d) => (
             <DoctorCard key={d.id} doctor={d} role={user?.role} onBook={book} />
           ))}

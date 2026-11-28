@@ -15,7 +15,7 @@ function Fact({ k, children }) {
 /** Doctor profile card (FR-5): department, work days, shift hours, fee, and the next free day. */
 export default function DoctorCard({ doctor: d, role, onBook }) {
   return (
-    <Card as="article" className="flex flex-col gap-3">
+    <Card as="article" className="flex flex-col gap-3 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-[0_2px_12px_rgba(0,0,0,0.08)]">
       <div className="flex items-center gap-3">
         <span
           aria-label={`Queue letter ${d.letter}`}
