@@ -41,9 +41,11 @@ export default function Home() {
             </div>
             <div className="gold-line mt-10 w-48" aria-hidden="true" />
           </div>
-          <div data-tilt className="mx-auto w-full max-w-[34rem] md:-mr-6">
-            <div data-hero-art>
-              <Vessel className="w-full" />
+          <div data-tilt-zone className="mx-auto w-full max-w-[34rem] py-6 md:-mr-6">
+            <div data-tilt>
+              <div data-hero-art>
+                <Vessel className="w-full" />
+              </div>
             </div>
           </div>
         </div>

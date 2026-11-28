@@ -3,6 +3,7 @@ import Core from './lib/core.js';
 import { SessionProvider, useSession } from './context/SessionContext.jsx';
 import { UiProvider } from './context/UiContext.jsx';
 import { replaceRoute, useHashRoute } from './router.jsx';
+import CursorFollower from './components/layout/CursorFollower.jsx';
 import PageCurtain, { transition } from './components/layout/PageCurtain.jsx';
 import AppShell, { PublicLayout } from './components/layout/AppShell.jsx';
 import { GUEST_ONLY, HOME, PUBLIC_ROUTES, ROLE_ROUTES } from './routes.jsx';
@@ -65,6 +66,7 @@ export default function App() {
       <UiProvider>
         <Routes />
         <PageCurtain />
+        <CursorFollower />
       </UiProvider>
     </SessionProvider>
   );

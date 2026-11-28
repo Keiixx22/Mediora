@@ -33,13 +33,47 @@ export function useScrollReveal(root, reduced) {
           if (!items.length) return;
           gsap.from(items, { opacity: 0, y: 16, duration: 0.42, ease: 'power2.out', stagger: 0.08, scrollTrigger: { trigger: grp, start: 'top 85%', once: true } });
         });
-        /* Hero on load: text rises in turn, the bowl swings in from the right in 3D. */
+        /* Hero on load: text rises in turn, the bowl swings in from the right in 3D.
+           The pointer tilt is switched on only once this has finished, so a mouse over the bowl cannot fight the entrance. */
         const hero = root.current.querySelector('[data-hero]');
+        const zone = root.current.querySelector('[data-tilt-zone]');
+        const tiltBox = root.current.querySelector('[data-tilt]');
+        let tiltOn = false;
         if (hero) {
-          const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+          const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, onComplete: () => { tiltOn = true; } });
           tl.from(hero.children, { opacity: 0, y: 48, duration: 0.9, stagger: 0.12, clearProps: 'opacity,transform' });
-          const bowl = root.current.querySelector('[data-tilt]');
-          if (bowl) tl.from(bowl, { opacity: 0, x: 160, rotationY: 55, transformPerspective: 900, duration: 1.2 }, 0.2);
+          if (tiltBox) tl.from(tiltBox, { opacity: 0, x: 160, rotationY: 55, transformPerspective: 900, duration: 1.2 }, 0.2);
+        } else {
+          tiltOn = true;
+        }
+
+        /* Hover in 3D: the bowl turns toward the pointer, lifts a little and its notes drift against the turn for depth.
+           Positions are measured on the untransformed zone and clamped, so the tilt can never exceed its limits. */
+        if (zone && tiltBox && window.matchMedia('(pointer: fine)').matches) {
+          const notes = Array.from(tiltBox.querySelectorAll('[data-note]'));
+          const rx = gsap.quickTo(tiltBox, 'rotationX', { duration: 0.6, ease: 'power3.out' });
+          const ry = gsap.quickTo(tiltBox, 'rotationY', { duration: 0.6, ease: 'power3.out' });
+          const sc = gsap.quickTo(tiltBox, 'scale', { duration: 0.5, ease: 'power3.out' });
+          const nx = notes.map((n) => gsap.quickTo(n, 'x', { duration: 0.6, ease: 'power3.out' }));
+          const ny = notes.map((n) => gsap.quickTo(n, 'y', { duration: 0.6, ease: 'power3.out' }));
+          const clamp = (v) => Math.max(-1, Math.min(1, v));
+          const move = (e) => {
+            if (!tiltOn) return;
+            const r = zone.getBoundingClientRect();
+            const px = clamp(((e.clientX - r.left) / r.width - 0.5) * 2);
+            const py = clamp(((e.clientY - r.top) / r.height - 0.5) * 2);
+            ry(px * 18);
+            rx(-py * 12);
+            sc(1.04);
+            nx.forEach((f, i) => { f(-px * (8 + i * 4)); ny[i](-py * (6 + i * 3)); });
+          };
+          const leave = () => {
+            ry(0); rx(0); sc(1);
+            nx.forEach((f, i) => { f(0); ny[i](0); });
+          };
+          zone.addEventListener('pointermove', move);
+          zone.addEventListener('pointerleave', leave);
+          cleanups.push(() => { zone.removeEventListener('pointermove', move); zone.removeEventListener('pointerleave', leave); });
         }
 
         /* Sliding: [data-slide="-1"] enters from the left, "1" from the right, once, at 80% of the viewport. */
@@ -50,23 +84,8 @@ export function useScrollReveal(root, reduced) {
 
         /* Hero bowl: scroll-linked turn and drift (3D), plus a pointer tilt on devices that have a mouse. */
         const art = root.current.querySelector('[data-hero-art]');
-        const tiltBox = root.current.querySelector('[data-tilt]');
         if (art) {
           gsap.to(art, { rotationY: -28, rotationX: 8, y: -50, transformPerspective: 900, ease: 'none', scrollTrigger: { trigger: art, start: 'top 30%', end: 'bottom -20%', scrub: 0.6 } });
-        }
-        if (tiltBox && window.matchMedia('(pointer: fine)').matches) {
-          const rx = gsap.quickTo(tiltBox, 'rotationX', { duration: 0.6, ease: 'power3.out' });
-          const ry = gsap.quickTo(tiltBox, 'rotationY', { duration: 0.6, ease: 'power3.out' });
-          gsap.set(tiltBox, { transformPerspective: 900 });
-          const move = (e) => {
-            const r = tiltBox.getBoundingClientRect();
-            ry(((e.clientX - r.left) / r.width - 0.5) * 22);
-            rx(-((e.clientY - r.top) / r.height - 0.5) * 16);
-          };
-          const leave = () => { rx(0); ry(0); };
-          tiltBox.addEventListener('pointermove', move);
-          tiltBox.addEventListener('pointerleave', leave);
-          cleanups.push(() => { tiltBox.removeEventListener('pointermove', move); tiltBox.removeEventListener('pointerleave', leave); });
         }
 
         /* Card grids: each card fades in and rises 40px with a slight 3D tilt, 0.12 s apart within a row, as that card reaches 85% of the viewport.
