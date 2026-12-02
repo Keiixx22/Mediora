@@ -4,7 +4,7 @@ export function Chip({ pressed, className = '', ...props }) {
     <button
       type="button"
       aria-pressed={pressed}
-      className={`min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45 ${
+      className={`min-h-10 rounded-full border px-4 py-1.5 text-sm font-semibold transition duration-200 active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
         pressed ? 'border-accent bg-accent text-accent-ink' : 'border-transparent bg-surface2 text-ink hover:bg-line'
       } ${className}`}
       {...props}

@@ -1,5 +1,6 @@
+import { animate } from 'motion';
 const base =
-  'inline-flex items-center justify-center gap-1.5 rounded-full border font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-full border font-semibold no-underline transition duration-200 ease-out hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer';
 
 const variants = {
   default: 'border-transparent bg-surface2 text-ink hover:bg-line',
@@ -15,8 +16,14 @@ const sizes = {
 };
 
 /** <Button variant="primary" size="sm" />; pass href to render a link styled as a button. */
+const press = (e, to) => {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  animate(e.currentTarget, { scale: to }, { type: 'spring', stiffness: 600, damping: 28 });
+};
+
 export default function Button({ variant = 'default', size = 'md', className = '', href, type, ...props }) {
   const cls = `${base} ${variants[variant]} ${sizes[size]} ${className}`;
-  if (href) return <a href={href} className={cls} {...props} />;
-  return <button type={type || 'button'} className={cls} {...props} />;
+  const fx = { onPointerDown: (e) => press(e, 0.95), onPointerUp: (e) => press(e, 1), onPointerLeave: (e) => press(e, 1) };
+  if (href) return <a href={href} className={cls} {...fx} {...props} />;
+  return <button type={type || 'button'} className={cls} {...fx} {...props} />;
 }
