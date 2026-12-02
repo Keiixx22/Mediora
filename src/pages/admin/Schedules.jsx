@@ -22,6 +22,13 @@ export default function Schedules() {
     toast('Marked unavailable. Booked patients are flagged.', 'good');
     form.reset();
   });
+  const quotaForm = useForm(async (fd) => {
+    Core.setScheduleQuota(sess, fd.get('qDoctorId'), {
+      quotaOnline: fd.get('quotaOnline'),
+      quotaWalkin: fd.get('quotaWalkin'),
+    });
+    toast('Session quotas updated.', 'good');
+  });
 
   return (
     <>
@@ -37,6 +44,20 @@ export default function Schedules() {
           <FormError>{error}</FormError>
           <Button type="submit" variant="primary" disabled={busy}>
             Mark unavailable
+          </Button>
+        </form>
+      </Card>
+      <Card className="mb-6 max-w-[720px]">
+        <h2 className="mb-2 text-lg font-semibold">Session quotas (online &amp; walk-in)</h2>
+        <form onSubmit={quotaForm.onSubmit} noValidate>
+          <div className="grid gap-x-4 sm:grid-cols-3">
+            <Select id="qDoctorId" label="Doctor" options={docs.map((d) => [d.id, `${d.name} (cap ${d.dailyCapacity})`])} />
+            <Input id="quotaOnline" type="number" min="0" label="Online quota (blank = auto)" placeholder="Auto" />
+            <Input id="quotaWalkin" type="number" min="0" label="Walk-in quota (blank = auto)" placeholder="Auto" />
+          </div>
+          <FormError>{quotaForm.error}</FormError>
+          <Button type="submit" variant="primary" disabled={quotaForm.busy}>
+            Save quotas
           </Button>
         </form>
       </Card>

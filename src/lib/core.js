@@ -6,7 +6,7 @@ const Core = (() => {
 'use strict';
 const TZ = 'Asia/Jakarta', OFF = 7 * 36e5, DAY = 864e5, KEY = 'mediora.v1';
 const ACTIVE = ['Booked', 'Checked-in', 'In consultation'];
-const STATUSES = ['Booked', 'Checked-in', 'In consultation', 'Completed', 'Cancelled', 'No-show'];
+const STATUSES = ['Booked', 'Checked-in', 'In consultation', 'Completed', 'Cancelled', 'No-show', 'Skipped'];
 const PAY_ONLINE = ['QRIS', 'Virtual Account', 'E-wallet', 'Credit card'];
 const PAY_ONSITE = ['Cash', 'Debit card', 'QRIS (on-site)'];
 const RETRY_MAX = 3, BACKOFF = [3000, 6000, 12000];
@@ -188,7 +188,7 @@ function mkPay(a, d, o) {
 function cancelCore(a, reason) {
   const y = P(a.id);
   a.status = 'Cancelled'; a.cancelledAt = iso(); a.cancelReason = reason; a.flags.unavailable = false; delete a.holdExpiresAt;
-  if (y) { if (y.status === 'Paid') { y.status = 'Refunded'; y.refundedAt = iso(); } else if (y.status === 'Pending') S.pays = S.pays.filter(z => z !== y); }
+  if (y) { if (y.status === 'Paid') { y.status = 'Refund pending'; y.refundRequestedAt = iso(); } else if (y.status === 'Pending') S.pays = S.pays.filter(z => z !== y); }
 }
 function confirmNotice(a) { const d = D(a.doctorId); notify(a.patientId, 'booking', `Booking confirmed: ${a.label}`, `Your queue number is ${a.label} with ${d.name} (${DEP(d.deptId).name}) on ${fmtDate(a.date)}. Shift starts ${d.shiftStart} WIB. Open My Queue to follow your position.`, a.id); }
 
@@ -356,8 +356,29 @@ function cancel(actor, apptId, reason) {
     } else if (!['Booked', 'Checked-in'].includes(a.status)) fail('LOCKED', 'Only booked or checked-in appointments can be cancelled.');
     const had = P(a.id) && P(a.id).status === 'Paid';
     cancelCore(a, str(reason, 120) || (u.role === 'patient' ? 'Cancelled by patient' : 'Cancelled by ' + u.role));
-    notify(a.patientId, 'cancel', `Booking cancelled: ${a.label}`, `Your booking ${apptLine(a)} was cancelled.${had ? ' The payment is marked as refunded.' : ''}`, a.id);
+    notify(a.patientId, 'cancel', `Booking cancelled: ${a.label}`, `Your booking ${apptLine(a)} was cancelled.${had ? ' Your refund is pending processing.' : ' The payment hold was released.'}`, a.id);
     logA(u, 'cancel', 'appointment', a.id, `${a.label} on ${a.date}`); afterQueueChange(a.doctorId, a.date);
+    return view(a);
+  });
+}
+function reschedule(actor, apptId, newDate) {
+  return tx(() => {
+    const u = who(actor, ['patient', 'staff', 'admin']); const a = A(apptId);
+    if (!a) fail('NOT_FOUND', 'Appointment not found.');
+    if (u.role === 'patient' && a.patientId !== u.id) fail('NOT_FOUND', 'Appointment not found.');
+    if (!['Booked', 'Checked-in'].includes(a.status) || isHeld(a)) fail('LOCKED', 'Only paid, waiting appointments can be rescheduled.');
+    const d = D(a.doctorId); if (!d || !d.active) fail('NOT_FOUND', 'Doctor not found.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate || '') || newDate < today()) fail('INVALID', 'Choose today or a future date.');
+    if (newDate === a.date) fail('INVALID', 'Choose a different date.');
+    if (!bookable(d, newDate)) fail('NOT_AVAILABLE', `${d.name} is not taking patients on ${fmtDate(newDate)}.`);
+    if (used(d.id, newDate) >= cap(d)) fail('FULL', `${d.name} is full on ${fmtDate(newDate)}.`);
+    if (S.appts.some(x => x.id !== a.id && x.patientId === a.patientId && x.doctorId === d.id && x.date === newDate && x.status !== 'Cancelled')) fail('DUPLICATE', 'You already have a booking with this doctor on that date.');
+    const prevDate = a.date; const prevLabel = a.label;
+    a.date = newDate; a.queueNo = nextNo(d.id, newDate); a.label = `${d.code}-${pad(a.queueNo)}`; a.status = 'Booked';
+    a.flags.alert = a.flags.next = a.flags.reminder = false;
+    notify(a.patientId, 'rescheduled', `Rescheduled to ${fmtDate(newDate)} (${a.label})`, `Your visit with ${d.name} moved from ${fmtDate(prevDate)} (${prevLabel}) to ${fmtDate(newDate)} (${a.label}).`, a.id);
+    logA(u, 'reschedule', 'appointment', a.id, `${prevLabel} (${prevDate}) -> ${a.label} (${newDate})`);
+    afterQueueChange(d.id, prevDate); afterQueueChange(d.id, newDate);
     return view(a);
   });
 }
@@ -377,19 +398,69 @@ function callNext(actor, doctorId, date) {
     return view(n);
   });
 }
-function done(actor, apptId) {
+function done(actor, apptId, summary) {
   return tx(() => {
     const u = who(actor, ['doctor', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.'); canTouch(u, a);
     if (a.status !== 'In consultation') fail('LOCKED', 'Only a consultation in progress can be marked done.');
-    a.status = 'Completed'; a.completedAt = iso(); logA(u, 'done', 'queue', a.id, `${a.label} completed`); afterQueueChange(a.doctorId, a.date);
+    a.status = 'Completed'; a.completedAt = iso();
+    if (summary && typeof summary === 'object') {
+      const chiefComplaint = str(summary.chiefComplaint, 200);
+      const diagnosis = str(summary.diagnosis, 300);
+      const followUpNote = str(summary.followUpNote, 200);
+      const prescription = str(summary.prescription, 500);
+      if (chiefComplaint || diagnosis || followUpNote || prescription) {
+        a.visitSummary = { chiefComplaint, diagnosis, followUpNote, prescription, createdAt: iso() };
+        if (prescription) a.pharmacyStatus = 'pharmacy_queue';
+      }
+    }
+    const y = P(a.id);
+    if (a.source === 'walkin' && (!y || y.status !== 'Paid')) a.cashierStatus = 'cashier_pending';
+    if (a.pharmacyStatus === 'pharmacy_queue') {
+      notify(a.patientId, 'pharmacy', `Prescription queued (${a.label})`, `Your prescription for ${apptLine(a)} is being prepared at the pharmacy.`, a.id);
+    }
+    logA(u, 'done', 'queue', a.id, `${a.label} completed${a.visitSummary ? ' with visit summary' : ''}`); afterQueueChange(a.doctorId, a.date);
+    return view(a);
+  });
+}
+function updateFollowUp(actor, apptId, { pharmacyStatus, cashierStatus, method }) {
+  return tx(() => {
+    const u = who(actor, ['staff', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.');
+    if (pharmacyStatus) {
+      if (!['pharmacy_queue', 'medicine_ready', 'completed'].includes(pharmacyStatus)) fail('INVALID', 'Unknown pharmacy status.');
+      a.pharmacyStatus = pharmacyStatus;
+      if (pharmacyStatus === 'medicine_ready') notify(a.patientId, 'pharmacy', `Medicine ready (${a.label})`, `Your prescription for ${apptLine(a)} is ready for pickup at the pharmacy.`, a.id);
+      logA(u, 'pharmacy-status', 'appointment', a.id, `${a.label}: pharmacy -> ${pharmacyStatus}`);
+    }
+    if (cashierStatus) {
+      if (!['cashier_pending', 'paid'].includes(cashierStatus)) fail('INVALID', 'Unknown cashier status.');
+      a.cashierStatus = cashierStatus;
+      if (cashierStatus === 'paid') {
+        const y = P(a.id);
+        if (y && y.status !== 'Paid') { markPaid(y, method || 'Cash', u.id); delete a.holdExpiresAt; }
+        notify(a.patientId, 'payment', `Payment completed (${a.label})`, `Your cashier payment for ${apptLine(a)} has been settled.`, a.id);
+      }
+      logA(u, 'cashier-status', 'appointment', a.id, `${a.label}: cashier -> ${cashierStatus}`);
+    }
+    return view(a);
+  });
+}
+function skip(actor, apptId) {
+  return tx(() => {
+    const u = who(actor, ['doctor', 'staff', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.'); canTouch(u, a);
+    if (!['Booked', 'Checked-in'].includes(a.status) || isHeld(a)) fail('LOCKED', 'Only a waiting patient can be skipped.');
+    a.status = 'Skipped';
+    notify(a.patientId, 'queue-skipped', `Queue skipped (${a.label})`, `Your queue number ${a.label} was temporarily skipped. Please check in with staff when ready.`, a.id);
+    logA(u, 'skip', 'queue', a.id, `${a.label} skipped`); afterQueueChange(a.doctorId, a.date);
     return view(a);
   });
 }
 function noShow(actor, apptId) {
   return tx(() => {
     const u = who(actor, ['doctor', 'staff', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.'); canTouch(u, a);
-    if (!['Booked', 'Checked-in'].includes(a.status) || isHeld(a)) fail('LOCKED', 'Only a waiting patient can be marked no-show.');
-    a.status = 'No-show'; logA(u, 'no-show', 'queue', a.id, `${a.label} skipped`); afterQueueChange(a.doctorId, a.date);
+    if (!['Booked', 'Checked-in', 'Skipped'].includes(a.status) || isHeld(a)) fail('LOCKED', 'Only a waiting or skipped patient can be marked no-show.');
+    a.status = 'No-show';
+    notify(a.patientId, 'no-show', `Marked no-show (${a.label})`, `You were marked no-show for ${apptLine(a)}. Contact staff if you arrive late.`, a.id);
+    logA(u, 'no-show', 'queue', a.id, `${a.label} marked no-show`); afterQueueChange(a.doctorId, a.date);
     return view(a);
   });
 }
@@ -403,12 +474,13 @@ function checkIn(actor, apptId) {
 }
 function reinsert(actor, apptId, reason) {
   return tx(() => {
-    const u = who(actor, ['staff', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.');
-    if (a.status !== 'No-show') fail('LOCKED', 'Only a skipped patient can be re-inserted.');
-    if (a.date !== today()) fail('LOCKED', 'Re-insert works on today\'s queue only.');
+    const u = who(actor, ['doctor', 'staff', 'admin']); const a = A(apptId); if (!a) fail('NOT_FOUND', 'Appointment not found.'); canTouch(u, a);
+    if (!['No-show', 'Skipped'].includes(a.status)) fail('LOCKED', 'Only a skipped or no-show patient can be called back.');
+    if (a.date !== today()) fail('LOCKED', 'Call-back works on today\'s queue only.');
     const r = str(reason, 160); if (!r) fail('INVALID', 'Enter a reason for the override.');
     a.status = 'Checked-in'; a.flags.alert = a.flags.next = false;
-    logA(u, 'reinsert', 'queue', a.id, `${a.label} re-inserted. Reason: ${r}`); afterQueueChange(a.doctorId, a.date);
+    notify(a.patientId, 'queue-callback', `Called back to queue (${a.label})`, `Your queue number ${a.label} is active again. Please proceed to the waiting area.`, a.id);
+    logA(u, 'call-back', 'queue', a.id, `${a.label} called back. Reason: ${r}`); afterQueueChange(a.doctorId, a.date);
     return view(a);
   });
 }
@@ -433,11 +505,17 @@ function registerAppointment(actor, p) {
     if (!bookable(d, date)) fail('NOT_AVAILABLE', `${d.name} is not taking patients on ${fmtDate(date)}.`, { next: nextAvailable(d, addDays(date, 1)) });
     if (S.appts.some(a => a.patientId === pt.id && a.doctorId === d.id && a.date === date && a.status !== 'Cancelled')) fail('DUPLICATE', 'This patient already has a booking with this doctor on that date.');
     let note = '';
-    if (used(d.id, date) >= cap(d)) {
+    const isWalkin = u.role === 'staff';
+    const wUsed = S.appts.filter(a => a.doctorId === d.id && a.date === date && a.status !== 'Cancelled' && a.source === 'walkin').length;
+    const wCap = d.quotaWalkin != null && d.quotaWalkin !== '' ? Number(d.quotaWalkin) : null;
+    if (used(d.id, date) >= cap(d) || (isWalkin && wCap !== null && wUsed >= wCap)) {
       const nx = nextAvailable(d, addDays(date, 1)); const reason = str(p.overrideReason, 160);
+      const msg = isWalkin && wCap !== null && wUsed >= wCap
+        ? `${d.name} walk-in quota is full on ${fmtDate(date)} (${wUsed} of ${wCap} walk-in slots taken).`
+        : `${d.name} is full on ${fmtDate(date)} (${cap(d)} of ${cap(d)} taken).`;
       if (p.moveNext) { if (!nx) fail('FULL', 'No capacity in the next 90 days.'); date = nx; note = ' (moved to next day)'; }
       else if (reason) note = ` (capacity override: ${reason})`;
-      else fail('FULL', `${d.name} is full on ${fmtDate(date)} (${cap(d)} of ${cap(d)} taken).`, { next: nx });
+      else fail('FULL', msg, { next: nx });
     }
     const a = mkAppt(pt, d, date, { status: u.role === 'staff' && date === today() ? 'Checked-in' : 'Booked', source: u.role === 'staff' ? 'walkin' : 'admin' });
     mkPay(a, d, { status: 'Paid', method: p.method, by: u.id }); confirmNotice(a);
@@ -526,16 +604,23 @@ function realClock() { tx(() => { S.clock = 0; }); return true; }
 /* ---------- background work: hold expiry, day-before reminders, notification jobs ---------- */
 function tick() {
   reload(); if (!S) return false;
-  const t = now(), tom = addDays(today(), 1);
+  const t = now(), curDay = today(), tom = addDays(curDay, 1);
+  const isAutoNoShow = a => ['Booked', 'Checked-in', 'Skipped'].includes(a.status) && !isHeld(a) && (a.date < curDay || (a.date === curDay && t > endMs(D(a.doctorId), a.date) + 30 * 60000));
   const exp = S.appts.some(a => isHeld(a) && a.holdExpiresAt && Date.parse(a.holdExpiresAt) <= t);
+  const autoNs = S.appts.some(isAutoNoShow);
   const rem = S.appts.some(a => a.date === tom && ['Booked', 'Checked-in'].includes(a.status) && !isHeld(a) && !a.flags.reminder);
   const jobs = S.jobs.some(j => j.status === 'queued' && j.runAt <= Date.now());
-  if (!exp && !rem && !jobs) return false;
+  if (!exp && !autoNs && !rem && !jobs) return false;
   tx(() => {
     for (const a of S.appts.filter(x => isHeld(x) && x.holdExpiresAt && Date.parse(x.holdExpiresAt) <= t)) {
       cancelCore(a, 'Payment timed out');
       notify(a.patientId, 'cancel', `Booking released: ${a.label}`, `Payment for ${apptLine(a)} did not arrive within ${S.cfg.holdMinutes} minutes, so the slot was released.`, a.id);
       logA(null, 'hold-expired', 'appointment', a.id, `${a.label} released`); afterQueueChange(a.doctorId, a.date);
+    }
+    for (const a of S.appts.filter(isAutoNoShow)) {
+      a.status = 'No-show';
+      notify(a.patientId, 'no-show', `Marked no-show (${a.label})`, `You missed the check-in window for ${apptLine(a)}, so your queue status was marked no-show.`, a.id);
+      logA(null, 'auto-no-show', 'queue', a.id, `${a.label} auto-marked no-show`); afterQueueChange(a.doctorId, a.date);
     }
     for (const a of S.appts.filter(x => x.date === tom && ['Booked', 'Checked-in'].includes(x.status) && !isHeld(x) && !x.flags.reminder)) {
       a.flags.reminder = true; const d = D(a.doctorId);
@@ -601,6 +686,18 @@ function bulkReschedule(actor, doctorId, date) {
     const list = S.appts.filter(a => a.doctorId === doctorId && a.date === date && a.flags.unavailable && a.status === 'Booked').sort((x, y) => x.queueNo - y.queueNo);
     let moved = 0; for (const a of list) if (moveAppt(a, d)) moved++;
     logA(u, 'bulk-reschedule', 'schedule', doctorId, `${moved} of ${list.length} moved from ${date}`); return { moved, remaining: list.length - moved };
+  });
+}
+function setScheduleQuota(actor, doctorId, { quotaOnline, quotaWalkin }) {
+  return tx(() => {
+    const u = who(actor, ['admin']); const d = D(doctorId); if (!d) fail('NOT_FOUND', 'Doctor not found.');
+    const qO = quotaOnline === '' || quotaOnline == null ? null : Math.max(0, Number(quotaOnline));
+    const qW = quotaWalkin === '' || quotaWalkin == null ? null : Math.max(0, Number(quotaWalkin));
+    if (qO !== null && Number.isNaN(qO)) fail('INVALID', 'Invalid online quota.');
+    if (qW !== null && Number.isNaN(qW)) fail('INVALID', 'Invalid walk-in quota.');
+    d.quotaOnline = qO; d.quotaWalkin = qW;
+    logA(u, 'quota', 'schedule', d.id, `${d.name}: online=${qO ?? 'auto'}, walk-in=${qW ?? 'auto'}`);
+    return decorateDoc(d);
   });
 }
 function listLeaves(actor) { who(actor, ['admin']); return S.leaves.map(l => ({ ...l, doctorName: (D(l.doctorId) || {}).name, pending: S.appts.filter(a => a.doctorId === l.doctorId && a.date === l.date && a.flags.unavailable && a.status === 'Booked').length })).sort((x, y) => x.date.localeCompare(y.date)); }
@@ -679,10 +776,11 @@ function listPayments(actor, f = {}) {
 function setPayment(actor, id, { status, method }) {
   return tx(() => {
     const u = who(actor, ['admin']); const y = S.pays.find(x => x.id === id); if (!y) fail('NOT_FOUND', 'Not found.');
-    if (!['Pending', 'Paid', 'Refunded'].includes(status)) fail('INVALID', 'Unknown payment status.');
+    if (!['Pending', 'Paid', 'Refund pending', 'Refunded'].includes(status)) fail('INVALID', 'Unknown payment status.');
     const a = A(y.apptId); const from = y.status;
     if (status === 'Paid' && from !== 'Paid') { const m = method || y.method || 'Cash'; markPaid(y, m, u.id); if (a) delete a.holdExpiresAt; }
-    else if (status === 'Refunded' && from !== 'Refunded') { if (from === 'Pending') fail('INVALID', 'Only a paid record can be refunded.'); y.status = 'Refunded'; y.refundedAt = iso(); }
+    else if (status === 'Refunded' && from !== 'Refunded') { if (from === 'Pending') fail('INVALID', 'Only a paid record can be refunded.'); y.status = 'Refunded'; y.refundedAt = iso(); if (a) notify(a.patientId, 'refund', `Refund processed: ${a.label}`, `Your refund of ${fmtIDR(y.amount)} for ${apptLine(a)} has been completed.`, a.id); }
+    else if (status === 'Refund pending') { if (from === 'Pending') fail('INVALID', 'Only a paid record can be marked refund pending.'); y.status = 'Refund pending'; y.refundRequestedAt = y.refundRequestedAt || iso(); }
     else if (status === 'Pending') { y.status = 'Pending'; y.paidAt = null; }
     logA(u, 'payment-status', 'payment', id, `${y.invoiceNo || id}: ${from} to ${status}`); return payView(y);
   });
@@ -715,9 +813,9 @@ function stats(actor, range = '7d') {
 }
 
 return { Err, init, resetDemo, login, register, verifyEmail, resendVerification, requestReset, resetPassword, me, tick, today, now, addDays, fmtDate, fmtTime, fmtDateTime, fmtIDR, fmtWait, wday,
-  PAY_ONLINE, PAY_ONSITE, STATUSES, DEMO_PW, listDoctors, listDepts, doctorDates, book, pay, cancel, callNext, done, noShow, checkIn, reinsert, recordPayment, registerAppointment,
+  PAY_ONLINE, PAY_ONSITE, STATUSES, DEMO_PW, listDoctors, listDepts, doctorDates, book, pay, cancel, reschedule, callNext, done, updateFollowUp, skip, noShow, checkIn, reinsert, callBack: reinsert, recordPayment, registerAppointment,
   adminSetStatus, deleteAppt, myAppts, myQueue, queue, board, doctorSchedule, listAppts, searchPatients, myNotifs, markRead, banners, dismissBanner, setThreshold, listJobs, config, listAudit,
-  sandbox, setSimFail, advanceClock, resetClock, realClock, addLeave, removeLeave, rebook, bulkReschedule, listLeaves, saveDept, deleteDept, saveDoctor, doctorLogin, deleteDoctor, savePatient, deletePatient,
+  sandbox, setSimFail, advanceClock, resetClock, realClock, addLeave, removeLeave, rebook, bulkReschedule, setScheduleQuota, listLeaves, saveDept, deleteDept, saveDoctor, doctorLogin, deleteDoctor, savePatient, deletePatient,
   listPayments, setPayment, deletePayment, invoice, stats, _state: () => S,
   subscribe: (fn) => { listeners.add(fn); return () => listeners.delete(fn); }, rev: () => (S ? S.rev : 0), sync: () => { reload(); emit(); } };
 })();
