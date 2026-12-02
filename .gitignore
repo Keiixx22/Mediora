@@ -5,3 +5,4 @@ dist
 *.env
 .gemini
 yarn-error.log
+.taste-skill

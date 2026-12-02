@@ -19,7 +19,7 @@ function Stat({ k, children, mono }) {
   return (
     <div className="min-w-0 px-4 first:pl-0">
       <dt className="text-[13px] text-muted">{k}</dt>
-      <dd className={`m-0 text-3xl font-semibold tabular-nums ${mono ? 'tabular-nums' : ''}`}>{children}</dd>
+      <dd className={`m-0 font-display text-4xl font-bold tabular-nums ${mono ? 'tabular-nums' : ''}`}>{children}</dd>
     </div>
   );
 }

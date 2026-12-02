@@ -50,7 +50,7 @@ export default function Modal({ title, wide, side, onClose, children }) {
   return (
     <div
       ref={scrim}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/55 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

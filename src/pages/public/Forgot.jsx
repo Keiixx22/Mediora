@@ -4,7 +4,7 @@ import { useModal, useToast } from '../../context/UiContext.jsx';
 import { useForm } from '../../hooks/useForm.js';
 import { navigate } from '../../router.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Card } from '../../components/ui/Card.jsx';
+import AuthShell from '../../components/layout/AuthShell.jsx';
 import { FormError, Input } from '../../components/ui/Fields.jsx';
 import SandboxPanel from '../../components/SandboxPanel.jsx';
 
@@ -27,8 +27,7 @@ export default function Forgot() {
   });
 
   return (
-    <Card className="mx-auto max-w-[520px]">
-      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Reset your password</h1>
+    <AuthShell kicker="it happens" title="Reset your password" aside={<p className="max-w-[32ch] text-lg leading-relaxed">Enter the email on your account. We send a six-digit code, and you choose a new password.</p>}>
       <form onSubmit={ask.onSubmit} noValidate>
         <Input id="email" type="email" label="Account email" required defaultValue={email} />
         <FormError>{ask.error}</FormError>
@@ -38,7 +37,7 @@ export default function Forgot() {
       </form>
       {sent && (
         <>
-          <hr className="my-5 border-line" />
+          <span className="gold-line my-6 block w-32" aria-hidden="true" />
           <p className="mb-3 text-muted">
             If that email has an account, a code is on its way. In this demo it arrives in the{' '}
             <button type="button" className="text-accent underline" onClick={() => open('Sandbox', <SandboxPanel />, { side: true })}>
@@ -56,6 +55,6 @@ export default function Forgot() {
           </form>
         </>
       )}
-    </Card>
+    </AuthShell>
   );
 }
