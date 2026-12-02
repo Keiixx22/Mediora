@@ -10,9 +10,9 @@ const RANGES = [['today', 'Today'], ['7d', '7 days'], ['30d', '30 days'], ['all'
 
 function Kpi({ k, children }) {
   return (
-    <div className="min-w-0 px-4 first:pl-0">
-      <dt className="text-[13px] text-muted">{k}</dt>
-      <dd className="m-0 text-3xl font-semibold tabular-nums">{children}</dd>
+    <div className="wabi-edge flex min-w-0 flex-col-reverse justify-end gap-1 bg-surface p-4">
+      <dt className="hand font-display text-xl text-clay">{k}</dt>
+      <dd className="m-0 font-display text-[clamp(1.8rem,3vw,2.6rem)] leading-none font-bold tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -50,23 +50,23 @@ export default function Dashboard() {
           </Chip>
         ))}
       </div>
-      <dl className="mb-6 grid grid-cols-2 gap-y-4 divide-line md:grid-cols-4 md:divide-x">
+      <dl data-cards className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         <Kpi k="Appointments today">{s.today}</Kpi>
         <Kpi k="Waiting now">{s.todayWaiting}</Kpi>
         <Kpi k="Revenue">{money(s.revenue)}</Kpi>
         <Kpi k="Refunded">{money(s.refunded)}</Kpi>
       </dl>
-      <div className="grid gap-8 md:grid-cols-2">
-        <section>
-          <SectionTitle>Outcomes ({s.totalAppts} appointments)</SectionTitle>
+      <div className="grid gap-6 md:grid-cols-[7fr_5fr]">
+        <section className="wabi-edge bg-surface p-5">
+          <SectionTitle className="!mt-0">Outcomes ({s.totalAppts} appointments)</SectionTitle>
           <ul className="grid gap-2.5">
             {Object.entries(o).map(([k, v]) => (
               <Bar key={k} label={k} value={v} max={maxO} tone={tones[k]} />
             ))}
           </ul>
         </section>
-        <section>
-          <SectionTitle>Patients per department</SectionTitle>
+        <section className="wabi-edge bg-surface p-5">
+          <SectionTitle className="!mt-0">Patients per department</SectionTitle>
           <ul className="grid gap-2.5">
             {s.perDept.map((d) => (
               <Bar key={d.name} label={d.name} value={d.patients} max={maxD} />

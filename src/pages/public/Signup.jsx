@@ -3,7 +3,7 @@ import { useSession } from '../../context/SessionContext.jsx';
 import { useToast } from '../../context/UiContext.jsx';
 import { useForm } from '../../hooks/useForm.js';
 import Button from '../../components/ui/Button.jsx';
-import { Card } from '../../components/ui/Card.jsx';
+import AuthShell from '../../components/layout/AuthShell.jsx';
 import { FormError, Hint, Input, Select } from '../../components/ui/Fields.jsx';
 
 /** FR-1: patient registration with name, date of birth, gender, phone, email and password. */
@@ -17,8 +17,7 @@ export default function Signup() {
   });
 
   return (
-    <Card className="mx-auto max-w-[900px]">
-      <h1 className="mb-4 text-2xl font-semibold tracking-tight">Create your patient account</h1>
+    <AuthShell kicker="begin gently" title="Create your patient account" wide aside={<p className="max-w-[32ch] text-lg leading-relaxed">Book a doctor, pay online and keep your queue number in your pocket. We message you when it is nearly your turn.</p>}>
       <form onSubmit={onSubmit} noValidate>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Input id="name" label="Full name" autoComplete="name" required />
@@ -49,6 +48,6 @@ export default function Signup() {
           </Button>
         </div>
       </form>
-    </Card>
+    </AuthShell>
   );
 }
