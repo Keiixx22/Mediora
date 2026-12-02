@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Core from '../../lib/core.js';
 import { shiftLabel } from '../../lib/ui.js';
 import { useSession } from '../../context/SessionContext.jsx';
@@ -5,9 +6,46 @@ import { useModal, useToast } from '../../context/UiContext.jsx';
 import { useAttempt } from '../../hooks/useAttempt.js';
 import Button from '../ui/Button.jsx';
 import { Card, Notice } from '../ui/Card.jsx';
+import { Input } from '../ui/Fields.jsx';
 import Pill from '../ui/Pill.jsx';
 import { Actions, Sub, Table } from '../ui/Table.jsx';
 import { ReinsertForm, RecordPaymentForm, StatusForm } from './QueueDialogs.jsx';
+
+function CompleteConsultForm({ entry }) {
+  const { sess } = useSession();
+  const { close } = useModal();
+  const toast = useToast();
+  const attempt = useAttempt();
+  const [chiefComplaint, setChiefComplaint] = useState('');
+  const [diagnosis, setDiagnosis] = useState('');
+  const [followUpNote, setFollowUpNote] = useState('');
+  const [prescription, setPrescription] = useState('');
+
+  const submit = (e) => {
+    e.preventDefault();
+    attempt(() => {
+      Core.done(sess, entry.id, { chiefComplaint, diagnosis, followUpNote, prescription });
+      close();
+      toast(`${entry.label} completed.`, 'good');
+    });
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-3">
+      <p className="text-sm text-muted">
+        Record visit summary &amp; digital prescription for <strong>{entry.patient?.name || entry.label}</strong> (optional).
+      </p>
+      <Input label="Keluhan Utama" value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} placeholder="e.g. Demam 3 hari, batuk" />
+      <Input label="Catatan / Diagnosis Singkat" value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} placeholder="e.g. ISPA ringan, observasi" />
+      <Input label="Anjuran Kontrol" value={followUpNote} onChange={(e) => setFollowUpNote(e.target.value)} placeholder="e.g. Kontrol 3 hari jika demam berlanjut" />
+      <Input label="Daftar Obat / Resep" value={prescription} onChange={(e) => setPrescription(e.target.value)} placeholder="e.g. Paracetamol 500mg 3x1, Ambroxol 30mg 3x1" />
+      <div className="flex justify-end gap-2">
+        <Button type="button" onClick={close}>Cancel</Button>
+        <Button type="submit" variant="primary">Complete consultation</Button>
+      </div>
+    </form>
+  );
+}
 
 /**
  * One doctor's queue for one day (FR-20, FR-21, FR-22, FR-33).
@@ -47,7 +85,16 @@ export default function QueuePanel({ q, mode }) {
       );
     if (waiting)
       out.push(
-        <Button key="ns" size="sm" onClick={() => run(() => Core.noShow(sess, e.id), (a) => `${a.label} marked no-show and skipped.`)}>
+        <Button key="sk" size="sm" onClick={() => run(() => Core.skip(sess, e.id), (a) => `${a.label} skipped.`)}>
+          Skip
+        </Button>,
+        <Button key="ns" size="sm" onClick={() => run(() => Core.noShow(sess, e.id), (a) => `${a.label} marked no-show.`)}>
+          No-show
+        </Button>,
+      );
+    if (e.status === 'Skipped')
+      out.push(
+        <Button key="ns" size="sm" onClick={() => run(() => Core.noShow(sess, e.id), (a) => `${a.label} marked no-show.`)}>
           No-show
         </Button>,
       );
@@ -57,10 +104,10 @@ export default function QueuePanel({ q, mode }) {
           Record payment
         </Button>,
       );
-    if (e.status === 'No-show' && staffy && q.isToday)
+    if (['No-show', 'Skipped'].includes(e.status) && q.isToday)
       out.push(
-        <Button key="re" size="sm" onClick={() => open('Re-insert patient', <ReinsertForm apptId={e.id} />)}>
-          Re-insert
+        <Button key="re" size="sm" onClick={() => (staffy ? open('Call-back patient', <ReinsertForm apptId={e.id} />) : run(() => Core.callBack(sess, e.id, 'Called back by doctor'), (a) => `${a.label} called back.`))}>
+          Call-back
         </Button>,
       );
     if (staffy && ['Booked', 'Checked-in'].includes(e.status))
@@ -75,6 +122,24 @@ export default function QueuePanel({ q, mode }) {
           }}
         >
           Cancel
+        </Button>,
+      );
+    if (staffy && e.status === 'Completed' && e.pharmacyStatus === 'pharmacy_queue')
+      out.push(
+        <Button key="phr" size="sm" variant="primary" onClick={() => run(() => Core.updateFollowUp(sess, e.id, { pharmacyStatus: 'medicine_ready' }), () => 'Marked medicine ready.')}>
+          Medicine ready
+        </Button>,
+      );
+    if (staffy && e.status === 'Completed' && e.pharmacyStatus === 'medicine_ready')
+      out.push(
+        <Button key="phd" size="sm" onClick={() => run(() => Core.updateFollowUp(sess, e.id, { pharmacyStatus: 'completed' }), () => 'Pharmacy pickup completed.')}>
+          Pharmacy done
+        </Button>,
+      );
+    if (staffy && e.status === 'Completed' && e.cashierStatus === 'cashier_pending')
+      out.push(
+        <Button key="csh" size="sm" variant="primary" onClick={() => run(() => Core.updateFollowUp(sess, e.id, { cashierStatus: 'paid', method: 'Cash' }), () => 'Cashier payment settled.')}>
+          Settle cashier
         </Button>,
       );
     if (mode === 'admin')
@@ -134,7 +199,7 @@ export default function QueuePanel({ q, mode }) {
             Call next
           </Button>
           {current && (
-            <Button onClick={() => run(() => Core.done(sess, current.id), (a) => `${a.label} completed.`)}>Done with {current.label}</Button>
+            <Button onClick={() => open(`Complete ${current.label}`, <CompleteConsultForm entry={current} />)}>Done with {current.label}</Button>
           )}
           {q.busy && <span className="self-center text-[13px] text-muted">Mark the current consultation Done before calling the next patient.</span>}
         </div>

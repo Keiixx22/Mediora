@@ -87,7 +87,7 @@ const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null),
   throwsCode(() => Core.cancel(dewi, b3.id), 'LATE', 'late cancellation blocked');
   Core.resetClock();
   const b4 = Core.book(dewi, { doctorId: B.id, date: Core.doctorDates(B.id).dates[1].date }); Core.pay(dewi, b4.id, { method: 'QRIS' });
-  const c4 = Core.cancel(dewi, b4.id); ok(c4.status === 'Cancelled' && c4.payment.status === 'Refunded', 'cancel before cutoff refunds');
+  const c4 = Core.cancel(dewi, b4.id); ok(c4.status === 'Cancelled' && c4.payment.status === 'Refund pending', 'cancel before cutoff refunds');
   throwsCode(() => Core.cancel(pats[0], b3.id), 'NOT_FOUND', "cannot cancel someone else's booking");
 
   // reminder day before (FR-24): jump a day so t2 becomes tomorrow
@@ -117,7 +117,7 @@ const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null),
   const rb = Core.rebook(pats[0], x1.id); ok(rb.date === Core.addDays(t3, 1) && rb.payment.status === 'Paid', 'patient rebooks, payment carries');
   const bulk = Core.bulkReschedule(admin, A.id, t3); ok(bulk.moved === 1, 'admin bulk-reschedule');
   const x3 = Core.book(pats[2], { doctorId: A.id, date: Core.addDays(t3, 2) }); Core.pay(pats[2], x3.id, { method: 'QRIS' });
-  Core.addLeave(admin, A.id, Core.addDays(t3, 2)); const rf = Core.cancel(pats[2], x3.id); ok(rf.payment.status === 'Refunded', 'refund when doctor unavailable, even past cutoff');
+  Core.addLeave(admin, A.id, Core.addDays(t3, 2)); const rf = Core.cancel(pats[2], x3.id); ok(rf.payment.status === 'Refund pending', 'refund when doctor unavailable, even past cutoff');
 
   // notification retries (edge)
   Core.setSimFail('whatsapp', true);
