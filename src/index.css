@@ -1,99 +1,82 @@
 @import 'tailwindcss';
 
-/* Design tokens. Colour sits on data, status and the one primary action; surfaces are flat and
-   separated by a 1px line or a tone step. Dark mode follows the system setting, or set
-   data-theme="light" / "dark" on <html> to force one. */
+/* ==========================================================================
+   MEDIORA · Apple design language (DESIGN-apple.md) with Liquid Glass surfaces
+   One interactive blue, SF Pro type, pill actions, dark tiles for the ticket.
+   Surfaces are translucent glass floating over a soft ambient backdrop.
+   Light mode only.
+   ========================================================================== */
+
+/* ---- 1. Tokens ---------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --bg: #f8f8f8;
+
+  /* surfaces + text */
+  --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface2: #eeeeee;
-  --ink: #0a0a0a;
-  --muted: #5a5a5a;
-  --line: #dadada;
-  --accent: #1f6b3a;
+  --surface2: #f5f5f7;
+  --ink: #1d1d1f;
+  --muted: #6e6e73;
+  --line: #e0e0e0;
+
+  /* the one accent */
+  --accent: #0066cc;
   --accent-ink: #ffffff;
-  --accent-soft: #c3edce;
-  --mint: #c3edce;
-  --pink: #f8c7c9;
-  --ticket: #0a0a0a;
-  --ticket-ink: #f8f8f8;
-  --ticket-dim: #9a9a9a;
-  --info-bg: #ddebfa;
-  --info-fg: #17467e;
-  --good-bg: #c3edce;
-  --good-fg: #14502b;
-  --warn-bg: #fcebc8;
-  --warn-fg: #7c4a00;
-  --bad-bg: #f8c7c9;
-  --bad-fg: #8f1d1d;
-  --neutral-bg: #e8e8e8;
-  --neutral-fg: #3d3d3d;
-  --accent-bg: #c3edce;
-  --accent-fg: #14502b;
+  --accent-soft: #e8f1fb;
+  --accent-bg: #e8f1fb;
+  --accent-fg: #004a99;
+  --accent-bright: #2997ff;
+
+  /* queue ticket (dark tile) */
+  --ticket: #272729;
+  --ticket-ink: #ffffff;
+  --ticket-dim: #cccccc;
+
+  --mint: #e8f1fb;
+  --pink: #f5f5f7;
+
+  /* status */
+  --info-bg: #e8f1fb;
+  --info-fg: #004a99;
+  --good-bg: #e6f4ea;
+  --good-fg: #1e6b34;
+  --warn-bg: #fdf3dc;
+  --warn-fg: #7a5200;
+  --bad-bg: #fbe9e7;
+  --bad-fg: #b3261e;
+  --neutral-bg: #f5f5f7;
+  --neutral-fg: #333333;
+
+  /* named palette used by the landing sections */
+  --c-clay: #0066cc;
+  --c-stone: #7a7a7a;
+  --c-cream: #f5f5f7;
+  --c-charcoal: #272729;
+  --c-matcha: #1d1d1f;
+  --c-indigo: #0066cc;
+  --c-gold: #2997ff;
+  --c-blush: #f5f5f7;
+
+  /* type */
+  --f-sans: 'SF Pro Text', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  --f-display: 'SF Pro Display', system-ui, -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  --f-mono: 'SF Pro Text', system-ui, -apple-system, 'Inter', sans-serif;
+
+  /* liquid glass */
+  --glass-fill: rgba(255, 255, 255, 0.55);
+  --glass-fill-strong: rgba(255, 255, 255, 0.72);
+  --glass-stroke: rgba(255, 255, 255, 0.7);
+  --glass-edge: rgba(0, 0, 0, 0.06);
+  --glass-blur: blur(26px) saturate(190%);
+  --glass-shadow: 0 10px 34px rgba(30, 40, 90, 0.1), 0 1px 3px rgba(30, 40, 90, 0.06);
+  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.12) 42%, rgba(255, 255, 255, 0.34) 100%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0a0a0a;
-    --surface: #151515;
-    --surface2: #212121;
-    --ink: #f2f2f2;
-    --muted: #a6a6a6;
-    --line: #2e2e2e;
-    --accent: #7ad9a0;
-    --accent-ink: #04210f;
-    --accent-soft: #17331f;
-    --ticket: #f2f2f2;
-    --ticket-ink: #0a0a0a;
-    --ticket-dim: #6a6a6a;
-    --info-bg: #17324f;
-    --info-fg: #9cc7f5;
-    --good-bg: #153a24;
-    --good-fg: #8fddb0;
-    --warn-bg: #43310a;
-    --warn-fg: #f3c877;
-    --bad-bg: #4a1b1b;
-    --bad-fg: #f6a9a9;
-    --neutral-bg: #262626;
-    --neutral-fg: #bdbdbd;
-    --accent-bg: #153a24;
-    --accent-fg: #9be8bb;
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0a0a0a;
-  --surface: #151515;
-  --surface2: #212121;
-  --ink: #f2f2f2;
-  --muted: #a6a6a6;
-  --line: #2e2e2e;
-  --accent: #7ad9a0;
-  --accent-ink: #04210f;
-  --accent-soft: #17331f;
-  --ticket: #f2f2f2;
-  --ticket-ink: #0a0a0a;
-  --ticket-dim: #6a6a6a;
-  --info-bg: #17324f;
-  --info-fg: #9cc7f5;
-  --good-bg: #153a24;
-  --good-fg: #8fddb0;
-  --warn-bg: #43310a;
-  --warn-fg: #f3c877;
-  --bad-bg: #4a1b1b;
-  --bad-fg: #f6a9a9;
-  --neutral-bg: #262626;
-  --neutral-fg: #bdbdbd;
-  --accent-bg: #153a24;
-  --accent-fg: #9be8bb;
-}
-
-/* Map the tokens to Tailwind utilities: bg-surface, text-muted, border-line, bg-info-bg ... */
+/* ---- 2. Tailwind mapping ------------------------------------------------ */
 @theme inline {
-  --font-sans: 'Chillax', 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--f-sans);
+  --font-display: var(--f-display);
+  --font-mono: var(--f-mono);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface2: var(--surface2);
@@ -103,6 +86,8 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-fg: var(--accent-fg);
   --color-ticket: var(--ticket);
   --color-ticket-ink: var(--ticket-ink);
   --color-ticket-dim: var(--ticket-dim);
@@ -116,59 +101,204 @@
   --color-bad-fg: var(--bad-fg);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-fg: var(--neutral-fg);
-  --color-accent-bg: var(--accent-bg);
-  --color-accent-fg: var(--accent-fg);
-  --color-clay: #a0522d;
-  --color-stone: #8b8680;
-  --color-cream: #faf0e6;
-  --color-charcoal: #36454f;
-  --color-matcha: #6b7b3a;
-  --color-indigo: #3f51b5;
-  --color-gold: #d4af37;
-  --color-blush: #e8c4b8;
-  --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-mint: var(--mint);
   --color-pink: var(--pink);
+  --color-clay: var(--c-clay);
+  --color-stone: var(--c-stone);
+  --color-cream: var(--c-cream);
+  --color-charcoal: var(--c-charcoal);
+  --color-matcha: var(--c-matcha);
+  --color-indigo: var(--c-indigo);
+  --color-gold: var(--c-gold);
+  --color-blush: var(--c-blush);
 }
 
+/* ---- 3. Base ------------------------------------------------------------ */
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: auto;
   }
   body {
-    @apply bg-bg font-sans text-base leading-normal text-ink antialiased;
+    @apply font-sans antialiased;
   }
-  h1,
-  h2,
-  h3 {
+  h1, h2, h3 {
     text-wrap: balance;
-    letter-spacing: -0.03em;
   }
-  button,
-  [role='button'] {
+  button, [role='button'] {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--accent);
+    outline: 2px solid var(--accent-bright);
     outline-offset: 2px;
-    border-radius: 6px;
   }
   table {
     font-variant-numeric: tabular-nums;
   }
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      transition-duration: 0.01ms !important;
-    }
+}
+
+html {
+  background: #f5f5f7;
+}
+body {
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--f-sans);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.022em;
+}
+
+/* Ambient backdrop: what the glass floats over. Fixed, so cards slide across it as you scroll. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 36rem at 6% -4%, rgba(41, 151, 255, 0.28), transparent 62%),
+    radial-gradient(44rem 34rem at 98% 8%, rgba(175, 130, 255, 0.22), transparent 60%),
+    radial-gradient(52rem 38rem at 78% 104%, rgba(255, 159, 110, 0.2), transparent 60%),
+    radial-gradient(40rem 30rem at 0% 96%, rgba(80, 220, 190, 0.16), transparent 62%),
+    #f5f5f7;
+}
+
+/* Headlines: Apple tight. */
+h1, h2, h3, .font-display {
+  font-family: var(--f-display);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.07; letter-spacing: -0.005em; }
+.font-mono { letter-spacing: -0.01em; text-transform: none; }
+.text-sm, .text-xs, [class*='text-[13px]'] { font-size: 14px; }
+[class*='text-[15px]'] { font-size: 17px; }
+
+/* Wabi-era helpers kept as hooks, restyled for Apple. */
+.hand { font-style: normal; transform: none; display: inline; color: var(--muted); }
+.crackle { background-image: none; }
+.gold-line { height: 1px; background: var(--line); clip-path: none; }
+
+/* ---- 4. Liquid glass ---------------------------------------------------- */
+/* Three layers, after the liquidGlass reference:
+   element  -> light milky fill + soft shadow
+   ::after  -> the lens: backdrop-filter + SVG displacement filter (#container-glass) that refracts
+               whatever is behind it (Chromium; other engines get the plain blur)
+   ::before -> the rim light: inset highlight on the top-left edge + 10% white sheen */
+.wabi-edge,
+.glass {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.3);
+  border: 0;
+  border-radius: 24px !important;
+  box-shadow: 0 10px 34px rgba(30, 40, 90, 0.12), 0 1px 3px rgba(30, 40, 90, 0.06);
+}
+.wabi-edge::after,
+.glass::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(6px) saturate(180%);
+  backdrop-filter: blur(6px) saturate(180%);
+  -webkit-filter: url(#container-glass);
+  filter: url(#container-glass);
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+.wabi-edge::before,
+.glass::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-box-shadow: inset 2px 2px 0 -2px rgba(255, 255, 255, 0.9);
+  box-shadow: inset 2px 2px 0 -2px rgba(255, 255, 255, 0.9), inset -1px -1px 0 -1px rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  background-color: rgb(255 255 255 / 10%);
+}
+/* Real content sits above the rim layer. */
+.wabi-edge > *, .glass > * { position: relative; z-index: 1; }
+.wabi-edge > .absolute, .wabi-edge > [class*='fixed'] { position: absolute; }
+/* Dialogs: more fill so text stays readable. */
+[role='dialog'].wabi-edge,
+.glass-strong {
+  background-color: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 24px 70px rgba(20, 30, 80, 0.22);
+}
+/* Dim + blur whatever sits behind a dialog. */
+[class*='bg-charcoal/55'] {
+  background: rgba(29, 29, 31, 0.28);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Header bar: frosted, floating over content. */
+header.sticky {
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: saturate(200%) blur(24px);
+  backdrop-filter: saturate(200%) blur(24px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05), 0 8px 24px rgba(30, 40, 90, 0.05);
+}
+
+/* Glass pills: the neutral button/chip and the active nav item. */
+button.bg-surface2,
+a.bg-surface2[class*='rounded-full'],
+.bg-accent-soft[class*='rounded'] {
+  background-color: rgba(255, 255, 255, 0.55);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 0.5px var(--glass-edge), 0 2px 8px rgba(30, 40, 90, 0.06);
+}
+.bg-accent-soft[class*='rounded'] {
+  background-color: rgba(0, 102, 204, 0.14);
+  color: var(--accent-fg);
+}
+button.bg-surface2, a.bg-surface2[class*='rounded-full'] { position: relative; }
+button.bg-surface2::before, a.bg-surface2[class*='rounded-full']::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 2px 2px 0 -2px rgba(255, 255, 255, 0.9); background-color: rgb(255 255 255 / 10%);
+}
+/* Primary action: Action Blue with a glossy rim, still one flat colour. */
+button.bg-accent, a.bg-accent[class*='rounded-full'] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 14px rgba(0, 102, 204, 0.28);
+}
+button:active, a[class*='rounded-full']:active { transform: scale(0.95); }
+
+/* Inputs: light glass wells. */
+input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea {
+  background-color: rgba(255, 255, 255, 0.7) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent) !important;
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(0, 102, 204, 0.22);
+}
+
+/* Fallbacks: no backdrop-filter, or the user asked for less transparency. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .wabi-edge, .glass, header.sticky { background-color: rgba(255, 255, 255, 0.94); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .wabi-edge, .glass, header.sticky, button.bg-surface2 {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #fff; background-image: none;
   }
 }
 
-/* The queue ticket: the one decorative object. Its notches take the colour of the surface behind it
-   through --notch (set it on the parent, e.g. [--notch:var(--color-surface)]). */
+/* ---- 5. Queue ticket: the dark tile ------------------------------------- */
 @layer components {
   .ticket {
     position: relative;
@@ -177,6 +307,7 @@
     background: var(--ticket);
     color: var(--ticket-ink);
     padding: 1rem 1.3rem 1.1rem;
+    box-shadow: 0 12px 30px rgba(20, 20, 30, 0.22);
   }
   .ticket::before,
   .ticket::after {
@@ -186,14 +317,10 @@
     width: 20px;
     height: 20px;
     border-radius: 9999px;
-    background: var(--notch, var(--bg));
+    background: var(--notch, #eef0f6);
   }
-  .ticket::before {
-    left: -10px;
-  }
-  .ticket::after {
-    right: -10px;
-  }
+  .ticket::before { left: -10px; }
+  .ticket::after { right: -10px; }
   .ticket-no {
     font-weight: 600;
     font-size: clamp(2.6rem, 9vw, 4rem);
@@ -202,112 +329,53 @@
     padding: 0.5rem 0 0.9rem;
     font-variant-numeric: tabular-nums;
   }
-  .ticket-sm .ticket-no {
-    font-size: 2.2rem;
-    padding: 0.25rem 0 0.5rem;
-  }
+  .ticket-sm .ticket-no { font-size: 2.2rem; padding: 0.25rem 0 0.5rem; }
   .ticket-foot {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem;
-    border-top: 2px dashed var(--ticket-dim);
+    border-top: 1px dashed var(--ticket-dim);
     padding-top: 0.7rem;
     font-size: 0.85rem;
     font-weight: 600;
   }
 }
 
-/* ---- Wabi-sabi landing scope: re-maps the app tokens so shared components pick up the ceramic palette ---- */
-.wabi {
-  --bg: #faf0e6;
-  --surface: #fffaf3;
-  --surface2: #f1e4d4;
-  --ink: #36454f;
-  --muted: #55606a;
-  --line: #cbbba8;
-  --accent: #a0522d;
-  --accent-ink: #faf0e6;
-  --accent-soft: #e8c4b8;
-  --accent-bg: #e8c4b8;
-  --accent-fg: #5c2a12;
-  --ticket: #36454f;
-  --ticket-ink: #faf0e6;
-  --ticket-dim: #cfc6ba;
-  --mint: #dfe6c8;
-  --pink: #e8c4b8;
-  --info-bg: #dde1f0;
-  --info-fg: #2c3a86;
-  --good-bg: #dfe6c8;
-  --good-fg: #3b4818;
-  --warn-bg: #f3e3b8;
-  --warn-fg: #6b4a00;
-  --bad-bg: #f0cfc6;
-  --bad-fg: #8a2a1a;
-  --neutral-bg: #e7ddd0;
-  --neutral-fg: #4a4a48;
-  color-scheme: light;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.15rem;
-  background: var(--bg);
-  color: var(--ink);
-}
-.wabi [class*='rounded-'] { border-radius: 0; }
-.wabi [class~='text-[13px]'], .wabi .text-sm, .wabi .text-xs { font-size: 1rem; }
-.wabi [class*='text-[15px]'] { font-size: 1.1rem; }
-.wabi th, .wabi td { font-variant-numeric: lining-nums; }
-.wabi button, .wabi a, .wabi input, .wabi select { font-family: inherit; }
-.wabi h1, .wabi h2, .wabi h3 { letter-spacing: -0.01em; font-weight: 700; }
-.crackle {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%238b8680' stroke-width='1' stroke-opacity='.22'%3E%3Cpath d='M0 70 L60 95 L120 60 L190 100 L250 70 L360 110'/%3E%3Cpath d='M60 95 L50 170 L110 200 L120 60'/%3E%3Cpath d='M190 100 L210 180 L280 210 L250 70'/%3E%3Cpath d='M50 170 L0 230 M110 200 L130 280 L60 340 M210 180 L170 270 L130 280 M280 210 L360 250 M170 270 L200 360 M280 210 L300 300 L360 330'/%3E%3C/g%3E%3C/svg%3E");
-}
-.wabi-edge {
-  border: 1.5px solid #8b8680;
-  border-radius: 2px 7px 3px 8px / 7px 3px 8px 2px !important;
-}
-.hand {
-  font-style: italic;
-  transform: rotate(-2deg);
-  display: inline-block;
-}
-.gold-line {
-  height: 3px;
-  background: #d4af37;
-  clip-path: polygon(0 40%, 8% 0, 22% 70%, 38% 10%, 55% 80%, 72% 20%, 88% 90%, 100% 30%, 100% 70%, 85% 100%, 70% 50%, 52% 100%, 36% 40%, 20% 100%, 6% 60%, 0 80%);
-}
-@media (prefers-reduced-motion: reduce) {
-  .wabi * { animation: none !important; transition-duration: 0.01ms !important; }
-}
+/* ---- 6. Product imagery: the one shadow --------------------------------- */
+img, svg.vessel { filter: drop-shadow(3px 5px 30px rgba(0, 0, 0, 0.22)); }
 
+/* ---- 7. Motion helpers -------------------------------------------------- */
 @keyframes drop { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { header[class*='animate-'] { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  header[class*='animate-'] { animation: none; }
+}
 
-/* Wait-estimator slider: a clay fill follows the thumb; the thumb grows while held. */
+/* ---- 8. Wait-estimator slider ------------------------------------------- */
 .calc-range { -webkit-appearance: none; appearance: none; height: 2.75rem; background: transparent; }
-.calc-range::-webkit-slider-runnable-track { height: 6px; background: linear-gradient(to right, #a0522d var(--p), #cbbba8 var(--p)); }
-.calc-range::-moz-range-track { height: 6px; background: #cbbba8; }
-.calc-range::-moz-range-progress { height: 6px; background: #a0522d; }
-.calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; background: #faf0e6; border: 3px solid #a0522d; border-radius: 50%; transition: transform 0.2s ease-out; }
-.calc-range::-moz-range-thumb { width: 20px; height: 20px; background: #faf0e6; border: 3px solid #a0522d; border-radius: 50%; transition: transform 0.2s ease-out; }
-.calc-range:active::-webkit-slider-thumb { transform: scale(1.3); }
-.calc-range:active::-moz-range-thumb { transform: scale(1.3); }
-.wabi .ticket { border-radius: 0; }
+.calc-range::-webkit-slider-runnable-track { height: 6px; border-radius: 9999px; background: linear-gradient(to right, #0066cc var(--p), rgba(0, 0, 0, 0.12) var(--p)); }
+.calc-range::-moz-range-track { height: 6px; border-radius: 9999px; background: rgba(0, 0, 0, 0.12); }
+.calc-range::-moz-range-progress { height: 6px; border-radius: 9999px; background: #0066cc; }
+.calc-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; background: #fff; border: 0; border-radius: 50%; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(0, 0, 0, 0.08); transition: transform 0.2s ease-out; }
+.calc-range::-moz-range-thumb { width: 28px; height: 28px; background: #fff; border: 0; border-radius: 50%; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); transition: transform 0.2s ease-out; }
+.calc-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.calc-range:active::-moz-range-thumb { transform: scale(1.12); }
 
-/* Text selection in the theme's colours: blush field, charcoal ink. */
-.wabi ::selection, ::selection { background: #e8c4b8; color: #36454f; }
-.wabi ::-moz-selection, ::-moz-selection { background: #e8c4b8; color: #36454f; }
+/* ---- 9. Selection + scrollbar ------------------------------------------- */
+::selection { background: #b3d4fc; color: #1d1d1f; }
+::-moz-selection { background: #b3d4fc; color: #1d1d1f; }
 
-/* Native scrollbar is replaced by <DynamicScrollbar/> on mouse devices; touch keeps its own. */
+/* Native bar is replaced by <DynamicScrollbar/> on mouse devices; touch keeps its own. */
 @media (pointer: fine) {
   html { scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
 }
 .dscroll { position: fixed; top: 0; right: 0; bottom: 0; width: 22px; z-index: 9990; cursor: pointer; touch-action: none; }
 .dscroll[hidden] { display: none; }
-.dscroll::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 6px; background: #f1e4d4; border-left: 1px solid #8b8680; opacity: .85; transition: width .25s ease-out, opacity .25s; }
-.dscroll[data-active='true']::before, .dscroll:hover::before, .dscroll[data-drag='true']::before { width: 12px; opacity: 1; }
-.dscroll-thumb { position: absolute; top: 0; right: 0; width: 6px; background: #d4af37; border: 1px solid #36454f; border-right: 0; transform-origin: top; transition: width .25s ease-out, background-color .2s; will-change: transform; }
-.dscroll[data-active='true'] .dscroll-thumb, .dscroll:hover .dscroll-thumb, .dscroll[data-drag='true'] .dscroll-thumb { width: 12px; }
-.dscroll-label { position: absolute; right: 18px; top: 50%; translate: 0 -50%; padding: 2px 6px; background: #36454f; color: #faf0e6; font: 500 11px 'JetBrains Mono', monospace; letter-spacing: .04em; white-space: nowrap; opacity: 0; transform: translateX(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.dscroll::before { content: ''; position: absolute; top: 8px; bottom: 8px; right: 3px; width: 6px; border-radius: 9999px; background: transparent; transition: background 0.25s; }
+.dscroll[data-active='true']::before, .dscroll:hover::before, .dscroll[data-drag='true']::before { background: rgba(255, 255, 255, 0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.dscroll-thumb { position: absolute; top: 0; right: 3px; width: 6px; border-radius: 9999px; background: rgba(60, 60, 67, 0.55) !important; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.5); transform-origin: top; transition: width 0.25s ease-out; will-change: transform; border: 0; }
+.dscroll[data-active='true'] .dscroll-thumb, .dscroll:hover .dscroll-thumb, .dscroll[data-drag='true'] .dscroll-thumb { width: 10px; background: rgba(0, 102, 204, 0.75) !important; }
+.dscroll-label { position: absolute; right: 20px; top: 50%; translate: 0 -50%; padding: 3px 10px; border-radius: 9999px; color: #1d1d1f; background: rgba(255, 255, 255, 0.6); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(30, 40, 90, 0.15); font: 600 12px var(--f-sans); white-space: nowrap; opacity: 0; transform: translateX(6px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
 .dscroll[data-active='true'] .dscroll-label, .dscroll[data-drag='true'] .dscroll-label { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .dscroll::before, .dscroll-thumb, .dscroll-label { transition: none; } }

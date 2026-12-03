@@ -98,7 +98,7 @@ export function PublicLayout({ route, children }) {
   useRouteFocus(route);
   usePageMotion(route, route === 'home');
   return (
-    <div className={`flex min-h-screen flex-col ${route === 'home' ? 'wabi' : ''}`}>
+    <div className={`flex min-h-screen flex-col `}>
       <SkipLink />
       <TopBar home="home" />
       <main id="main" tabIndex={-1} className={`flex-1 outline-none ${route === 'home' ? 'w-full' : 'mx-auto w-full max-w-[1180px] px-4 py-6'}`}>
